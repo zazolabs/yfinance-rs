@@ -146,6 +146,8 @@ pub mod search;
 pub mod stream;
 /// A high-level interface for a single ticker, providing access to all data types.
 pub mod ticker;
+/// Screen for tickers by predefined queries or (TBD) with provided query .
+pub mod screener;
 
 // --- re-exports (public API remains the same names as before) ---
 // Core types that are provider-specific
@@ -163,6 +165,7 @@ pub use quote::{QuotesBuilder, quotes};
 pub use search::{SearchBuilder, search};
 pub use stream::{StreamBuilder, StreamConfig, StreamHandle, StreamMethod};
 pub use ticker::{FastInfo, Info, Ticker};
+pub use screener::{ScreenBuilder, screen};
 
 // Explicitly re-export selected paft core types commonly used by users of this crate
 pub use crate::core::{Action, Candle, HistoryMeta, HistoryResponse, Quote};
