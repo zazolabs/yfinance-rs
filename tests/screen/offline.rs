@@ -13,7 +13,7 @@ async fn offline_screen_uses_recorded_fixture() {
     let query = "day_gainers";
     let server = MockServer::start();
 
-    // Mock Yahoo /v1/finance/search with expected params
+    // Mock Yahoo /v1/finance/screener with expected params
     let mock = server.mock(|when, then| {
         when.method(GET)
             .path("/v1/finance/screener/predefined/saved")
@@ -29,7 +29,7 @@ async fn offline_screen_uses_recorded_fixture() {
     let client = YfClient::builder().build().unwrap();
 
     let resp = ScreenBuilder::new(&client, query)
-        .search_base(Url::parse(&format!("{}/v1/finance/screener/predefined/saved", server.base_url())).unwrap())
+        .screen_base(Url::parse(&format!("{}/v1/finance/screener/predefined/saved", server.base_url())).unwrap())
         .fetch()
         .await
         .unwrap();

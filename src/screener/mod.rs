@@ -8,6 +8,9 @@ use crate::{YfClient, YfError};
 
 use const_format::concatcp;
 
+pub mod query;
+pub mod predefined;
+
 /// Base URL for the Yahoo Screener API.
 pub const DEFAULT_BASE_SCREENER: &str =
     "https://query1.finance.yahoo.com/v1/finance/screener/";
@@ -84,21 +87,27 @@ impl ScreenBuilder {
     /// This function will panic if the hardcoded `DEFAULT_BASE_SCREENER` constant
     /// is not a valid URL. This indicates a bug within the crate itself.
     pub fn new(client: &YfClient, query: impl Into<String>) -> Self {
-	let q = query.into();
-	if SCREENER_PREDEFINED_QUERIES.contains(&&*q) == false {
-		panic!("Invalid predefined query");
-	}
+        let mut url = DEFAULT_PREDEFINED_SCREENER;
+        let mut predefined = true;
+
+        let q = query.into();
+	    if SCREENER_PREDEFINED_QUERIES.contains(&&*q) == false {
+            eprintln!("Not a predefined query");
+            url = DEFAULT_BASE_SCREENER;
+            predefined = false;
+	    }
 
         Self {
             client: client.clone(),
-            base: Url::parse(DEFAULT_PREDEFINED_SCREENER).unwrap(),
+            // base: Url::parse(DEFAULT_PREDEFINED_SCREENER).unwrap(),
+            base: Url::parse(url).unwrap(),
             query: q, //query.into(),
             quotes_count: Some(25),
             lang: None,
             region: None,
             cache_mode: CacheMode::Use,
             retry_override: None,
-            is_predefined: true
+            is_predefined: predefined,
         }
     }
     /// Sets the cache mode for this specific API call.
@@ -117,7 +126,7 @@ impl ScreenBuilder {
 
     /// (For testing) Overrides the base URL for the search API.
     #[must_use]
-    pub fn search_base(mut self, base: Url) -> Self {
+    pub fn screen_base(mut self, base: Url) -> Self {
         self.base = base;
         self
     }
@@ -152,6 +161,41 @@ impl ScreenBuilder {
     #[allow(clippy::too_many_lines)]
     pub async fn fetch(self) -> Result<ScreenResponse, crate::core::YfError> {
         let mut url = self.base.clone();
+/*
+        if self.is_predefined == false {
+            let req = self.client.http().clone().post(url.clone()).json(&self.query);
+            let resp = self.client.send_with_retry(req, self.retry_override.as_ref()).await?;
+            if !resp.status().is_success() {
+                let code = resp.status().as_u16();
+                let url_s = resp.url().to_string();
+                return Err(match code {
+                    404 => YfError::NotFound { url: url_s },
+                    429 => YfError::RateLimited { url: url_s },
+                    500..=599 => YfError::ServerError {
+                    status: code,
+                    url: url_s,
+                    },
+                    _ => YfError::Status {
+                        status: code,
+                        url: url_s,
+                    },
+                });
+            }
+            let body = crate::core::net::get_text(resp, "search_v1", &self.query, "json").await?;
+            if self.cache_mode != CacheMode::Bypass {
+                self.client.cache_put(&url, &body, None).await;
+            }
+
+        // if isinstance(post_query['query'], EqyQy):
+        //     post_query['quoteType'] = 'EQUITY'
+        // elif isinstance(post_query['query'], FndQy):
+        //     post_query['quoteType'] = 'MUTUALFUND'
+        // post_query['query'] = post_query['query'].to_dict()
+
+            return parse_screen_body(&body);
+
+        }
+*/
         Self::append_query_params(
             &mut url,
             &self.query,
